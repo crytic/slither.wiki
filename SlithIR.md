@@ -64,8 +64,8 @@ In the following we use:
 
 ## Operators
 
-- All the operators inherit from `Operation` and have a `read` attribute returning the list of variables read (see [slither/slithir/operations/operation.py](https://github.com/trailofbits/slither/blob/slithir/slither/slithir/operations/operation.py)).
-- All the operators writing to a `LVALUE` inherit from `OperationWithLValue` and have the `lvalue` attribute (see [slither/slithir/operations/lvalue.py](https://github.com/trailofbits/slither/blob/slithir/slither/slithir/operations/lvalue.py)).
+- All the operators inherit from `Operation` and have a `read` attribute returning the list of variables read (see [slither/slithir/operations/operation.py](https://github.com/crytic/slither/blob/master/slither/slithir/operations/operation.py)).
+- All the operators writing to a `LVALUE` inherit from `OperationWithLValue` and have the `lvalue` attribute (see [slither/slithir/operations/lvalue.py](https://github.com/crytic/slither/blob/master/slither/slithir/operations/lvalue.py)).
 
 ### Assignment
 
@@ -114,7 +114,7 @@ Note: The reference points to the memory location
 ### New Operators
 - `LVALUE = NEW_ARRAY ARRAY_TYPE DEPTH(:int)`
 
-`ARRAY_TYPE` is a [solidity_types](https://github.com/trailofbits/slither/tree/master/slither/core/solidity_types)
+`ARRAY_TYPE` is a [solidity_types](https://github.com/crytic/slither/tree/master/slither/core/solidity_types)
 
 `DEPTH` is used for arrays of multiple dimensions.
 
@@ -122,7 +122,7 @@ Note: The reference points to the memory location
 - `LVALUE = NEW_STRUCTURE STRUCTURE`
 - `LVALUE = NEW_ELEMENTARY_TYPE ELEMENTARY_TYPE`
 
-`ELEMENTARY_TYPE` is defined in [slither/core/solidity_types/elementary_type.py](https://github.com/trailofbits/slither/blob/master/slither/core/solidity_types/elementary_type.py)
+`ELEMENTARY_TYPE` is defined in [slither/core/solidity_types/elementary_type.py](https://github.com/crytic/slither/blob/master/slither/core/solidity_types/elementary_type.py)
 
 ### Push Operator
 - `PUSH LVALUE RVALUE`
@@ -134,7 +134,7 @@ Note: The reference points to the memory location
 ### Conversion
 - `CONVERT LVALUE RVALUE TYPE`
 
-TYPE is a [solidity_types](https://github.com/trailofbits/slither/tree/master/slither/core/solidity_types)
+TYPE is a [solidity_types](https://github.com/crytic/slither/tree/master/slither/core/solidity_types)
 
 ### Unpack
 - `LVALUE = UNPACK TUPLEVARIABLE INDEX(:int)`
@@ -146,7 +146,7 @@ TYPE is a [solidity_types](https://github.com/trailofbits/slither/tree/master/sl
 
 ### Calls Operators
 
-In the following, `ARG` is a variable as defined in [SlithIR#variables](https://github.com/trailofbits/slither-private/wiki/SlithIR#variables)
+In the following, `ARG` is a variable as defined in [SlithIR#variables](https://github.com/crytic/slither/wiki/SlithIR#variables)
 
 - `LVALUE = HIGH_LEVEL_CALL DESTINATION FUNCTION [ARG, ..]`
 - `LVALUE = LOW_LEVEL_CALL DESTINATION FUNCTION_NAME [ARG, ..]`
@@ -155,14 +155,14 @@ In the following, `ARG` is a variable as defined in [SlithIR#variables](https://
 
 - `LVALUE = SOLIDITY_CALL SOLIDITY_FUNCTION [ARG, ..]` 
 
-`SOLIDITY_FUNCTION` is defined in [slither/core/declarations/solidity_variables.py](https://github.com/trailofbits/slither/blob/master/slither/core/declarations/solidity_variables.py)
+`SOLIDITY_FUNCTION` is defined in [slither/core/declarations/solidity_variables.py](https://github.com/crytic/slither/blob/master/slither/core/declarations/solidity_variables.py)
 
 - `LVALUE = INTERNAL_CALL FUNCTION [ARG, ..]` 
 - `LVALUE = INTERNAL_DYNAMIC_CALL FUNCTION_TYPE [ARG, ..]` 
 
 `INTERNAL_DYNAMIC_CALL` represents the pointer of function.
 
-`FUNCTION_TYPE` is defined in [slither/core/solidity_types/function_type.py](https://github.com/trailofbits/slither/blob/master/slither/core/solidity_types/function_type.py)
+`FUNCTION_TYPE` is defined in [slither/core/solidity_types/function_type.py](https://github.com/crytic/slither/blob/master/slither/core/solidity_types/function_type.py)
 
 - `LVALUE = LIBRARY_CALL DESTINATION FUNCTION_NAME [ARG, ..]`
 - `LVALUE = EVENT_CALL EVENT_NAME [ARG, ..]`
