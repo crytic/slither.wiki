@@ -2,6 +2,7 @@
 
 List of public detectors
 
+
 ## Storage ABIEncoderV2 Array
 ### Configuration
 * Check: `abiencoderv2-array`
@@ -1214,6 +1215,66 @@ In general, it's usually a good idea to re-arrange arithmetic to perform multipl
 ### Recommendation
 Consider ordering multiplication before division.
 
+## Out-of-order retryable transactions
+### Configuration
+* Check: `out-of-order-retryable`
+* Severity: `Medium`
+* Confidence: `Medium`
+
+### Description
+Out-of-order retryable transactions
+
+### Exploit Scenario:
+
+```solidity
+contract L1 {
+    function doStuffOnL2() external {
+        // Retryable A
+        IInbox(inbox).createRetryableTicket({
+            to: l2contract,
+            l2CallValue: 0,
+            maxSubmissionCost: maxSubmissionCost,
+            excessFeeRefundAddress: msg.sender,
+            callValueRefundAddress: msg.sender,
+            gasLimit: gasLimit,
+            maxFeePerGas: maxFeePerGas,
+            data: abi.encodeCall(l2contract.claim_rewards, ())
+        });
+        // Retryable B
+        IInbox(inbox).createRetryableTicket({
+            to: l2contract,
+            l2CallValue: 0,
+            maxSubmissionCost: maxSubmissionCost,
+            excessFeeRefundAddress: msg.sender,
+            callValueRefundAddress: msg.sender,
+            gasLimit: gas,
+            maxFeePerGas: maxFeePerGas,
+            data: abi.encodeCall(l2contract.unstake, ())
+        });
+    }
+}
+
+contract L2 {
+    function claim_rewards() public {
+        // rewards is computed based on balance and staking period
+        uint unclaimed_rewards = _compute_and_update_rewards();
+        token.safeTransfer(msg.sender, unclaimed_rewards);
+    }
+
+    // Call claim_rewards before unstaking, otherwise you lose your rewards
+    function unstake() public {
+        _free_rewards(); // clean up rewards related variables
+        balance = balance[msg.sender];
+        balance[msg.sender] = 0;
+        staked_token.safeTransfer(msg.sender, balance);
+    }
+}
+```
+Bob calls `doStuffOnL2` but the first retryable ticket calling `claim_rewards` fails. The second retryable ticket calling `unstake` is executed successfully. As a result, Bob loses his rewards.
+
+### Recommendation
+Do not rely on the order or successful execution of retryable tickets.
+
 ## Reentrancy vulnerabilities
 ### Configuration
 * Check: `reentrancy-no-eth`
@@ -1540,7 +1601,7 @@ Detects the possible usage of a variable before the declaration is stepped over 
 ```solidity
 contract C {
     function f(uint z) public returns (uint) {
-        uint y = x + 9 + z; // 'z' is used pre-declaration
+        uint y = x + 9 + z; // 'x' is used pre-declaration
         uint x = 7;
 
         if (z % 2 == 0) {
@@ -2491,4 +2552,3 @@ contract C {
 
 ### Recommendation
 Read the variable directly from storage instead of calling the contract.
-
