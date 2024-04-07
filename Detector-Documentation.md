@@ -3,6 +3,7 @@
 List of public detectors
 
 
+
 ## Storage ABIEncoderV2 Array
 ### Configuration
 * Check: `abiencoderv2-array`
@@ -2260,14 +2261,7 @@ We also recommend avoiding complex `pragma` statement.
 
 ### Recommendation
 
-Deploy with any of the following Solidity versions:
-- 0.8.18
-
-The recommendations take into account:
-- Risks related to recent releases
-- Risks of complex code generation changes
-- Risks of new language features
-- Risks of known bugs
+Deploy with a recent version of Solidity (at least 0.8.0) with no known severe issues.
 
 Use a simple pragma version that allows any of these versions.
 Consider using the latest version of Solidity for testing.
@@ -2305,6 +2299,27 @@ All unimplemented functions must be implemented on a contract that is meant to b
 
 ### Recommendation
 Implement all unimplemented functions in any contract you intend to use directly (not simply inherit from).
+
+## Unused Imports
+### Configuration
+* Check: `unused-import`
+* Severity: `Informational`
+* Confidence: `High`
+
+### Description
+Importing a file that is not used in the contract likely indicates a mistake. The import should be removed until it is needed.
+
+### Exploit Scenario:
+
+    ```solidity
+    import {A} from "./A.sol";
+    contract B {}
+    ```
+    B either should import from A and it was forgotten or the import is not needed and should be removed.
+    
+
+### Recommendation
+Remove the unused import. If the import is needed later, it can be added back.
 
 ## Unused state variable
 ### Configuration
@@ -2424,7 +2439,7 @@ Prevent variables from having similar names.
 
 ### Description
 
-Literals with many digits are difficult to read and review.
+Literals with many digits are difficult to read and review. Use scientific notation or suffixes to make the code more readable.
 
 
 ### Exploit Scenario:
