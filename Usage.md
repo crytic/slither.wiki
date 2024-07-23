@@ -155,17 +155,38 @@ The following flags are supported:
 
 ```
 {
-    "detectors_to_run": "detector1,detector2",
-    "printers_to_run": "printer1,printer2",
-    "detectors_to_exclude": "detector1,detector2",
-    "exclude_informational": false,
-    "exclude_low": false,
-    "exclude_medium": false,
-    "exclude_high": false,
-    "json": "",
-    "disable_color": false,
-    "filter_paths": "(mocks/|test/)", # regex
-    "legacy_ast": false
+    "detectors_to_run": "all",
+    "printers_to_run": None,
+    "detectors_to_exclude": None,
+    "detectors_to_include": None,
+    "exclude_dependencies": False,
+    "exclude_informational": False,
+    "exclude_optimization": False,
+    "exclude_low": False,
+    "exclude_medium": False,
+    "exclude_high": False,
+    "fail_on": FailOnLevel.PEDANTIC,
+    "json": None,
+    "sarif": None,
+    "disable_color": False,
+    "filter_paths": None,
+    "include_paths": None,
+    "generate_patches": False,
+    "skip_assembly": False,
+    "legacy_ast": False,
+    "zip": None,
+    "zip_type": "lzma",
+    "show_ignored_findings": False,
+    "sarif_input": "export.sarif",
+    "sarif_triage": "export.sarif.sarifexplorer",
+    "triage_database": "slither.db.json",
+    # codex
+    "codex": False,
+    "codex_contracts": "all",
+    "codex_model": "text-davinci-003",
+    "codex_temperature": 0,
+    "codex_max_tokens": 300,
+    "codex_log": False,
 }
 ```
 
