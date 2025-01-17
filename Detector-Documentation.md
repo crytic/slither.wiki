@@ -1,6 +1,8 @@
+
 # Public Detectors
 
 List of public detectors
+
 
 
 
@@ -986,6 +988,109 @@ The mapping `balances` is never deleted, so `remove` does not work as intended.
 ### Recommendation
 Use a lock mechanism instead of a deletion to disable structure containing a mapping.
 
+## Pyth deprecated functions
+### Configuration
+* Check: `pyth-deprecated-functions`
+* Severity: `Medium`
+* Confidence: `High`
+
+### Description
+Detect when a Pyth deprecated function is used
+
+### Exploit Scenario:
+
+```solidity
+import "@pythnetwork/pyth-sdk-solidity/IPyth.sol";
+import "@pythnetwork/pyth-sdk-solidity/PythStructs.sol";
+
+contract C {
+
+    IPyth pyth;
+    
+    constructor(IPyth _pyth) {
+        pyth = _pyth;
+    }
+    
+    function A(bytes32 priceId) public {
+        PythStructs.Price memory price = pyth.getPrice(priceId);
+        ...
+    }
+}    
+```
+The function `A` uses the deprecated `getPrice` Pyth function. 
+
+
+### Recommendation
+Do not use deprecated Pyth functions. Visit https://api-reference.pyth.network/.
+
+## Pyth unchecked confidence level
+### Configuration
+* Check: `pyth-unchecked-confidence`
+* Severity: `Medium`
+* Confidence: `High`
+
+### Description
+Detect when the confidence level of a Pyth price is not checked
+
+### Exploit Scenario:
+
+```solidity
+import "@pythnetwork/pyth-sdk-solidity/IPyth.sol";
+import "@pythnetwork/pyth-sdk-solidity/PythStructs.sol";
+
+contract C {
+    IPyth pyth;
+
+    constructor(IPyth _pyth) {
+        pyth = _pyth;
+    }
+
+    function bad(bytes32 id, uint256 age) public {
+        PythStructs.Price memory price = pyth.getEmaPriceNoOlderThan(id, age);
+        // Use price
+    }
+}    
+```
+The function `A` uses the price without checking its confidence level. 
+
+
+### Recommendation
+Check the confidence level of a Pyth price. Visit https://docs.pyth.network/price-feeds/best-practices#confidence-intervals for more information.
+
+## Pyth unchecked publishTime
+### Configuration
+* Check: `pyth-unchecked-publishtime`
+* Severity: `Medium`
+* Confidence: `High`
+
+### Description
+Detect when the publishTime of a Pyth price is not checked
+
+### Exploit Scenario:
+
+```solidity
+import "@pythnetwork/pyth-sdk-solidity/IPyth.sol";
+import "@pythnetwork/pyth-sdk-solidity/PythStructs.sol";
+
+contract C {
+    IPyth pyth;
+
+    constructor(IPyth _pyth) {
+        pyth = _pyth;
+    }
+
+    function bad(bytes32 id) public {
+        PythStructs.Price memory price = pyth.getEmaPriceUnsafe(id);
+        // Use price
+    }
+}    
+```
+The function `A` uses the price without checking its `publishTime` coming from the `getEmaPriceUnsafe` function. 
+
+
+### Recommendation
+Check the publishTime of a Pyth price.
+
 ## State variable shadowing from abstract contracts
 ### Configuration
 * Check: `shadowing-abstract`
@@ -1127,6 +1232,34 @@ Other uses (in complex expressions, as conditionals) indicate either an error or
 ### Recommendation
 Verify and simplify the condition.
 
+## Chronicle unchecked price
+### Configuration
+* Check: `chronicle-unchecked-price`
+* Severity: `Medium`
+* Confidence: `Medium`
+
+### Description
+Chronicle oracle is used and the price returned is not checked to be valid. For more information https://docs.chroniclelabs.org/Resources/FAQ/Oracles#how-do-i-check-if-an-oracle-becomes-inactive-gets-deprecated.
+
+### Exploit Scenario:
+
+```solidity
+contract C {
+    IChronicle chronicle;
+
+    constructor(address a) {
+        chronicle = IChronicle(a);
+    }
+
+    function bad() public {
+        uint256 price = chronicle.read();
+    }
+```
+The `bad` function gets the price from Chronicle by calling the read function however it does not check if the price is valid.
+
+### Recommendation
+Validate that the price returned by the oracle is valid.
+
 ## Constant functions using assembly code
 ### Configuration
 * Check: `constant-function-asm`
@@ -1215,6 +1348,37 @@ In general, it's usually a good idea to re-arrange arithmetic to perform multipl
 
 ### Recommendation
 Consider ordering multiplication before division.
+
+## Gelato unprotected randomness
+### Configuration
+* Check: `gelato-unprotected-randomness`
+* Severity: `Medium`
+* Confidence: `Medium`
+
+### Description
+Detect calls to `_requestRandomness` within an unprotected function.
+
+### Exploit Scenario:
+
+```solidity
+contract C is GelatoVRFConsumerBase {
+    function _fulfillRandomness(
+        uint256 randomness,
+        uint256,
+        bytes memory extraData
+    ) internal override {
+        // Do something with the random number
+    }
+
+    function bad() public {
+        _requestRandomness(abi.encode(msg.sender));
+    }
+}
+```
+The function `bad` is uprotected and requests randomness.
+
+### Recommendation
+Function that request randomness should be allowed only to authorized users.
 
 ## Out-of-order retryable transactions
 ### Configuration
@@ -1470,6 +1634,40 @@ contract MyConc{
 ### Recommendation
 Ensure that all the return values of the function calls are used.
 
+## Chainlink Feed Registry usage
+### Configuration
+* Check: `chainlink-feed-registry`
+* Severity: `Low`
+* Confidence: `High`
+
+### Description
+Detect when Chainlink Feed Registry is used. At the moment is only available on Ethereum Mainnet.
+
+### Exploit Scenario:
+
+```solidity
+import "chainlink/contracts/src/v0.8/interfaces/FeedRegistryInteface.sol"
+
+contract A {
+    FeedRegistryInterface public immutable registry;
+
+    constructor(address _registry) {
+        registry = _registry;
+    }
+
+    function getPrice(address base, address quote) public return(uint256) {
+        (, int256 price,,,) = registry.latestRoundData(base, quote);
+        // Do price validation
+        return uint256(price);
+    }
+}    
+```
+If the contract is deployed on a different chain than Ethereum Mainnet the `getPrice` function will revert.
+
+
+### Recommendation
+Do not use Chainlink Feed Registry outside of Ethereum Mainnet.
+
 ## Incorrect modifier
 ### Configuration
 * Check: `incorrect-modifier`
@@ -1495,6 +1693,36 @@ If the condition in `myModif` is false, the execution of `get()` will return 0.
 
 ### Recommendation
 All the paths in a modifier must execute `_` or revert.
+
+## Optimism deprecated predeploy or function
+### Configuration
+* Check: `optimism-deprecation`
+* Severity: `Low`
+* Confidence: `High`
+
+### Description
+Detect when deprecated Optimism predeploy or function is used.
+
+### Exploit Scenario:
+
+```solidity
+interface GasPriceOracle {
+    function scalar() external view returns (uint256);
+}
+
+contract Test {
+    GasPriceOracle constant OPT_GAS = GasPriceOracle(0x420000000000000000000000000000000000000F);
+
+    function a() public {
+        OPT_GAS.scalar();    
+    }
+}
+```
+The call to the `scalar` function of the Optimism GasPriceOracle predeploy always revert.
+
+
+### Recommendation
+Do not use the deprecated components.
 
 ## Builtin Symbol Shadowing
 ### Configuration
@@ -2300,27 +2528,6 @@ All unimplemented functions must be implemented on a contract that is meant to b
 ### Recommendation
 Implement all unimplemented functions in any contract you intend to use directly (not simply inherit from).
 
-## Unused Imports
-### Configuration
-* Check: `unused-import`
-* Severity: `Informational`
-* Confidence: `High`
-
-### Description
-Importing a file that is not used in the contract likely indicates a mistake. The import should be removed until it is needed.
-
-### Exploit Scenario:
-
-    ```solidity
-    import {A} from "./A.sol";
-    contract B {}
-    ```
-    B either should import from A and it was forgotten or the import is not needed and should be removed.
-    
-
-### Recommendation
-Remove the unused import. If the import is needed later, it can be added back.
-
 ## Unused state variable
 ### Configuration
 * Check: `unused-state`
@@ -2377,7 +2584,7 @@ Use a local variable to hold the loop computation result.
 * Confidence: `Medium`
 
 ### Description
-Functions that are not sued.
+Functions that are not used.
 
 ### Exploit Scenario:
 
@@ -2415,21 +2622,6 @@ Only report reentrancy that is based on `transfer` or `send`.
 
 ### Recommendation
 Apply the [`check-effects-interactions` pattern](http://solidity.readthedocs.io/en/v0.4.21/security-considerations.html#re-entrancy).
-
-## Variable names too similar
-### Configuration
-* Check: `similar-names`
-* Severity: `Informational`
-* Confidence: `Medium`
-
-### Description
-Detect variables with names that are too similar.
-
-### Exploit Scenario:
-Bob uses several variables with similar names. As a result, his code is difficult to review.
-
-### Recommendation
-Prevent variables from having similar names.
 
 ## Too many digits
 ### Configuration
