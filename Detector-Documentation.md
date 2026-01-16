@@ -4,8 +4,6 @@
 List of public detectors
 
 
-
-
 ## Storage ABIEncoderV2 Array
 ### Configuration
 * Check: `abiencoderv2-array`
@@ -20,9 +18,9 @@ List of public detectors
 ```solidity
 contract A {
     uint[2][3] bad_arr = [[1, 2], [3, 4], [5, 6]];
-    
+
     /* Array of arrays passed to abi.encode is vulnerable */
-    function bad() public {                                                                                          
+    function bad() public {
         bytes memory b = abi.encode(bad_arr);
     }
 }
@@ -116,7 +114,7 @@ Eve creates a collision with the ID using (`bo`, `bThis is the content`) and com
 
 ### Recommendation
 Do not use more than one dynamic type in `abi.encodePacked()`
-(see the [Solidity documentation](https://solidity.readthedocs.io/en/v0.5.10/abi-spec.html?highlight=abi.encodePacked#non-standard-packed-modeDynamic)). 
+(see the [Solidity documentation](https://solidity.readthedocs.io/en/v0.5.10/abi-spec.html?highlight=abi.encodePacked#non-standard-packed-modeDynamic)).
 Use `abi.encode()`, preferably.
 
 ## Incorrect shift in assembly.
@@ -164,7 +162,7 @@ contract A {
     function A() public {
         x = 1;
     }
-    
+
     function test() public returns(uint) {
         return x;
     }
@@ -219,7 +217,7 @@ contract Buggy{
     function set_not_protected() public{
         owner = msg.sender;
     }
-}    
+}
 ```
 `owner` must be always written by function using `onlyOwner` (`write-protection="onlyOwner()"`), however anyone can call `set_not_protected`.
 
@@ -517,8 +515,8 @@ contract A {
 }
 ```
 Contract storage/state-variables are indexed by a 256-bit integer.
-The user can set the array length to `2**256-1` in order to index all storage slots. 
-In the example above, one could call the function `f` to set the array length, then call the function `g` to control any storage slot desired. 
+The user can set the array length to `2**256-1` in order to index all storage slots.
+In the example above, one could call the function `f` to set the array length, then call the function `g` to control any storage slot desired.
 Note that storage slots here are indexed via a hash of the indexers; nonetheless, all storage will still be accessible and could be controlled by the attacker.
 
 ### Recommendation
@@ -572,7 +570,7 @@ contract DelegatecallInLoop{
 
     function addBalance(address a) public payable {
         balances[a] += msg.value;
-    } 
+    }
 
 }
 ```
@@ -669,6 +667,43 @@ Provide an explicit array of amounts alongside the receivers array, and check th
 
 ## Reentrancy vulnerabilities
 ### Configuration
+* Check: `reentrancy-balance`
+* Severity: `High`
+* Confidence: `Medium`
+
+### Description
+
+Detects reentrancy vulnerabilities where a balance is saved (e.g., `balanceOf`) before an external call,
+and the same balance is checked again after the call. An attacker could manipulate the balance during the reentrant call,
+causing the post-call check to use an outdated value.
+
+### Exploit Scenario:
+
+```solidity
+interface IERC20 {
+   function balanceOf(address account) external view returns (uint256);
+}
+
+interface I {
+  function pay(uint256 amount) external;
+}
+
+function mint(IERC20 tk) public {
+    uint amount_to_pay = 100;
+    uint balance_before = tk.balanceOf(address(this));
+    I(msg.sender).pay(amount_to_pay);
+    require(tk.balanceOf(address(this)) - balance_before >= amount_to_pay);
+    // Mint liquidity
+}
+```
+
+The `balanceBefore` variable could be outdated if the external call reenter the `mint` function N times, allowing to pay the funds only once.
+
+### Recommendation
+Use `transferFrom` to transfer funds of a standard ERC20 token, or use reentrancy guards to prevent reentering the function.
+
+## Reentrancy vulnerabilities
+### Configuration
 * Check: `reentrancy-eth`
 * Severity: `High`
 * Confidence: `Medium`
@@ -744,7 +779,7 @@ contract A {
 	}
 }
 ```
-`bad0()` uses a (storage-allocated) signed integer array state variable to store the ether balances of three accounts.  
+`bad0()` uses a (storage-allocated) signed integer array state variable to store the ether balances of three accounts.
 `-1` is supposed to indicate uninitialized values but the Solidity bug makes these as `1`, which could be exploited by the accounts.
 
 
@@ -766,7 +801,7 @@ The return value of an external transfer/transferFrom call is not checked
 contract Token {
     function transferFrom(address _from, address _to, uint256 _value) public returns (bool success);
 }
-contract MyBank{  
+contract MyBank{
     mapping(address => uint) balances;
     Token token;
     function deposit(uint amount) public{
@@ -801,26 +836,11 @@ contract Game {
     }
 }
 ```
-Eve is a miner. Eve calls `guessing` and re-orders the block containing the transaction. 
+Eve is a miner. Eve calls `guessing` and re-orders the block containing the transaction.
 As a result, Eve wins the game.
 
 ### Recommendation
 Do not use `block.timestamp`, `now` or `blockhash` as a source of randomness
-
-## Codex
-### Configuration
-* Check: `codex`
-* Severity: `High`
-* Confidence: `Low`
-
-### Description
-Use [codex](https://openai.com/blog/openai-codex/) to find vulnerabilities
-
-### Exploit Scenario:
-N/A
-
-### Recommendation
-Review codex's message.
 
 ## Domain separator collision
 ### Configuration
@@ -1006,18 +1026,18 @@ import "@pythnetwork/pyth-sdk-solidity/PythStructs.sol";
 contract C {
 
     IPyth pyth;
-    
+
     constructor(IPyth _pyth) {
         pyth = _pyth;
     }
-    
+
     function A(bytes32 priceId) public {
         PythStructs.Price memory price = pyth.getPrice(priceId);
         ...
     }
-}    
+}
 ```
-The function `A` uses the deprecated `getPrice` Pyth function. 
+The function `A` uses the deprecated `getPrice` Pyth function.
 
 
 ### Recommendation
@@ -1049,9 +1069,9 @@ contract C {
         PythStructs.Price memory price = pyth.getEmaPriceNoOlderThan(id, age);
         // Use price
     }
-}    
+}
 ```
-The function `A` uses the price without checking its confidence level. 
+The function `A` uses the price without checking its confidence level.
 
 
 ### Recommendation
@@ -1083,9 +1103,9 @@ contract C {
         PythStructs.Price memory price = pyth.getEmaPriceUnsafe(id);
         // Use price
     }
-}    
+}
 ```
-The function `A` uses the price without checking its `publishTime` coming from the `getEmaPriceUnsafe` function. 
+The function `A` uses the price without checking its `publishTime` coming from the `getEmaPriceUnsafe` function.
 
 
 ### Recommendation
@@ -1166,7 +1186,7 @@ contract A {
 }
 ```
 `x` is a `uint256`, so `x >= 0` will be always true.
-`y` is a `uint8`, so `y <512` will be always true.  
+`y` is a `uint8`, so `y <512` will be always true.
 
 
 ### Recommendation
@@ -1193,7 +1213,7 @@ Detects variables that are written but never read and written again.
         }
     }
     ```
-    `a` is first asigned to `b`, and then to `c`. As a result the first write does nothing.
+    `a` is first assigned to `b`, and then to `c`. As a result the first write does nothing.
 
 ### Recommendation
 Fix or remove the writes.
@@ -1226,7 +1246,7 @@ contract A {
 	}
 }
 ```
-Boolean constants in code have only a few legitimate uses. 
+Boolean constants in code have only a few legitimate uses.
 Other uses (in complex expressions, as conditionals) indicate either an error or, most likely, the persistence of faulty code.
 
 ### Recommendation
@@ -1286,7 +1306,7 @@ contract Constant{
     }
 }
 ```
-`Constant` was deployed with Solidity 0.4.25. Bob writes a smart contract that interacts with `Constant` in Solidity 0.5.0. 
+`Constant` was deployed with Solidity 0.4.25. Bob writes a smart contract that interacts with `Constant` in Solidity 0.5.0.
 All the calls to `get` revert, breaking Bob's smart contract execution.
 
 ### Recommendation
@@ -1318,7 +1338,7 @@ contract Constant{
     }
 }
 ```
-`Constant` was deployed with Solidity 0.4.25. Bob writes a smart contract that interacts with `Constant` in Solidity 0.5.0. 
+`Constant` was deployed with Solidity 0.4.25. Bob writes a smart contract that interacts with `Constant` in Solidity 0.5.0.
 All the calls to `get` revert, breaking Bob's smart contract execution.
 
 ### Recommendation
@@ -1342,8 +1362,8 @@ contract A {
     }
 }
 ```
-If `n` is greater than `oldSupply`, `coins` will be zero. For example, with `oldSupply = 5; n = 10, interest = 2`, coins will be zero.  
-If `(oldSupply * interest / n)` was used, `coins` would have been `1`.   
+If `n` is greater than `oldSupply`, `coins` will be zero. For example, with `oldSupply = 5; n = 10, interest = 2`, coins will be zero.
+If `(oldSupply * interest / n)` was used, `coins` would have been `1`.
 In general, it's usually a good idea to re-arrange arithmetic to perform multiplication before division, unless the limit of a smaller type makes this dangerous.
 
 ### Recommendation
@@ -1460,7 +1480,7 @@ Do not report reentrancies that involve Ether (see `reentrancy-eth`).
             throw;
         }
         not_called = False;
-    }   
+    }
 ```
 
 
@@ -1623,7 +1643,7 @@ The return value of an external call is not stored in a local or state variable.
 
 ```solidity
 contract MyConc{
-    using SafeMath for uint;   
+    using SafeMath for uint;
     function my_func(uint a, uint b) public{
         a.add(b);
     }
@@ -1660,7 +1680,7 @@ contract A {
         // Do price validation
         return uint256(price);
     }
-}    
+}
 ```
 If the contract is deployed on a different chain than Ethereum Mainnet the `getPrice` function will revert.
 
@@ -1714,7 +1734,7 @@ contract Test {
     GasPriceOracle constant OPT_GAS = GasPriceOracle(0x420000000000000000000000000000000000000F);
 
     function a() public {
-        OPT_GAS.scalar();    
+        OPT_GAS.scalar();
     }
 }
 ```
@@ -1724,7 +1744,7 @@ The call to the `scalar` function of the Optimism GasPriceOracle predeploy alway
 ### Recommendation
 Do not use the deprecated components.
 
-## Builtin Symbol Shadowing
+## Built-in Symbol Shadowing
 ### Configuration
 * Check: `shadowing-builtin`
 * Severity: `Low`
@@ -1753,7 +1773,7 @@ contract Bug {
 `now` is defined as a state variable, and shadows with the built-in symbol `now`. The function `assert` overshadows the built-in `assert` function. Any use of either of these built-in symbols may lead to unexpected results.
 
 ### Recommendation
-Rename the local variables, state variables, functions, modifiers, and events that shadow a builtin symbol.
+Rename the local variables, state variables, functions, modifiers, and events that shadow a built-in symbol.
 
 ## Local variable shadowing
 ### Configuration
@@ -1847,7 +1867,7 @@ contract C {
     }
 }
 ```
-In the case above, the variable `x` is used before its declaration, which may result in unintended consequences. 
+In the case above, the variable `x` is used before its declaration, which may result in unintended consequences.
 Additionally, the for-loop uses the variable `max`, which is declared in a previous scope that may not always be reached. This could lead to unintended consequences if the user mistakenly uses a variable prior to any intended declaration assignment. It also may indicate that the user intended to reference a different variable.
 
 ### Recommendation
@@ -1963,10 +1983,10 @@ contract C {
 
     function buy() external {
      ... // buyPrice is used to determine the number of tokens purchased
-    }    
+    }
 }
 ```
-`setBuyPrice()` does not emit an event, so it is difficult to track changes in the value of `buyPrice` off-chain. 
+`setBuyPrice()` does not emit an event, so it is difficult to track changes in the value of `buyPrice` off-chain.
 
 
 ### Recommendation
@@ -1983,7 +2003,7 @@ Unary expressions such as `x=+1` probably typos.
 
 ### Exploit Scenario:
 
-```Solidity 
+```Solidity
 contract Bug{
     uint public counter;
 
@@ -2047,7 +2067,7 @@ Only report reentrancy that acts as a double call (see `reentrancy-eth`, `reentr
             throw;
         }
         counter += 1
-    }   
+    }
 ```
 
 `callme` contains a reentrancy. The reentrancy is benign because it's exploitation would have the same effect as two consecutive calls.
@@ -2096,7 +2116,7 @@ contract NoReentrancyEvents is Counter {
 }
 ```
 
-If the external call `d.f()` re-enters `BugReentrancyEvents`, the `Counter` events will be incorrect (`Counter(2)`, `Counter(2)`) whereas `NoReentrancyEvents` will correctly emit 
+If the external call `d.f()` re-enters `BugReentrancyEvents`, the `Counter` events will be incorrect (`Counter(2)`, `Counter(2)`) whereas `NoReentrancyEvents` will correctly emit
 (`Counter(1)`, `Counter(2)`). This may cause issues for offchain components that rely on the values of events e.g. checking for the amount deposited to a bridge.
 
 ### Recommendation
@@ -2142,8 +2162,8 @@ contract Mark {
 }
 
 ```
-After Mark calls BadGuy bytes are copied from returndata to memory, the memory expansion cost is paid. This means that when using a standard solidity call, the callee can "returnbomb" the caller, imposing an arbitrary gas cost. 
-Callee unexpectedly makes the caller OOG. 
+After Mark calls BadGuy bytes are copied from returndata to memory, the memory expansion cost is paid. This means that when using a standard solidity call, the callee can "returnbomb" the caller, imposing an arbitrary gas cost.
+Callee unexpectedly makes the caller OOG.
 
 
 ### Recommendation
@@ -2344,8 +2364,8 @@ contract StateVarInitFromFunction {
     }
 }
 ```
-In this case, users might intend a function to return a value a state variable can initialize with, without realizing the context for the contract is not fully initialized. 
-In the example above, the same function sets two different values for state variables because it checks a state variable that is not yet initialized in one case, and is initialized in the other. 
+In this case, users might intend a function to return a value a state variable can initialize with, without realizing the context for the contract is not fully initialized.
+In the example above, the same function sets two different values for state variables because it checks a state variable that is not yet initialized in one case, and is initialized in the other.
 Special care must be taken when initializing state variables from an immediate function call so as not to incorrectly assume the state is initialized.
 
 
@@ -2367,7 +2387,7 @@ In Solidity, it is possible to use libraries for certain types, by the `using-fo
     library L {
         function f(bool) public pure {}
     }
-    
+
     using L for uint;
     ```
     Such a code will compile despite the fact that `L` has no function with `uint` as its first argument.
@@ -2409,7 +2429,7 @@ contract Something {
     }
 }
 ```
-`Something` should inherit from `ISomething`. 
+`Something` should inherit from `ISomething`.
 
 
 ### Recommendation
@@ -2522,11 +2542,38 @@ contract DerivedContract is BaseInterface, BaseInterface2 {
 }
 ```
 `DerivedContract` does not implement `BaseInterface.f2` or `BaseInterface2.f3`.
-As a result, the contract will not properly compile. 
+As a result, the contract will not properly compile.
 All unimplemented functions must be implemented on a contract that is meant to be used.
 
 ### Recommendation
 Implement all unimplemented functions in any contract you intend to use directly (not simply inherit from).
+
+## Unindexed event address parameters
+### Configuration
+* Check: `unindexed-event-address`
+* Severity: `Informational`
+* Confidence: `High`
+
+### Description
+Detects events that have address-type parameters but no indexed parameters. Indexing event parameters enables efficient off-chain filtering.
+
+### Exploit Scenario:
+
+```solidity
+contract Token {
+    event Transfer(address from, address to, uint256 value);
+
+    function transfer(address to, uint256 value) external {
+        // ...
+        emit Transfer(msg.sender, to, value);
+    }
+}
+```
+The `Transfer` event has address parameters but none are indexed.
+Off-chain tools cannot efficiently filter transfers by sender or recipient address.
+
+### Recommendation
+Add the `indexed` keyword to address parameters in events to enable efficient off-chain filtering.
 
 ## Unused state variable
 ### Configuration
@@ -2615,7 +2662,7 @@ Only report reentrancy that is based on `transfer` or `send`.
     function callme(){
         msg.sender.transfer(balances[msg.sender]):
         balances[msg.sender] = 0;
-    }   
+    }
 ```
 
 `send` and `transfer` do not protect from reentrancies in case of gas price changes.
@@ -2638,7 +2685,7 @@ Literals with many digits are difficult to read and review. Use scientific notat
 
 ```solidity
 contract MyContract{
-    uint 1_ether = 10000000000000000000; 
+    uint 1_ether = 10000000000000000000;
 }
 ```
 
@@ -2668,8 +2715,8 @@ Detects `for` loops that use `length` member of some storage array in their loop
 contract C
 {
     uint[] array;
-    
-    function f() public 
+
+    function f() public
     {
         for (uint i = 0; i < array.length; i++)
         {
@@ -2684,8 +2731,8 @@ Since the `for` loop in `f` doesn't modify `array.length`, it is more gas effici
 contract C
 {
     uint[] array;
-    
-    function f() public 
+
+    function f() public
     {
         uint array_length = array.length;
         for (uint i = 0; i < array_length; i++)
